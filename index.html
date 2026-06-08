@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五子棋对战 - 地狱先手版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+            max-width: 700px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 32px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            justify-content: center;
+        }
+
+        .mode-btn {
+            padding: 12px 24px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            flex: 1;
+            max-width: 200px;
+        }
+
+        .mode-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .difficulty-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .diff-btn {
+            padding: 8px 16px;
+            border: 2px solid #764ba2;
+            background: white;
+            color: #764ba2;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .diff-btn:hover {
+            background: #764ba2;
+            color: white;
+        }
+
+        .diff-btn.active {
+            background: #764ba2;
+            color: white;
+        }
+
+        .game-info {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 18px;
+            color: #555;
+            min-height: 30px;
+        }
+
+        .current-player {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        #board {
+            display: block;
+            margin: 0 auto;
+            background: #dcb35c;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            cursor: pointer;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .winner-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            text-align: center;
+            display: none;
+            z-index: 1000;
+            min-width: 400px;
+            animation: popIn 0.3s ease-out;
+        }
+
+        @keyframes popIn {
+            from {
+                transform: translate(-50%, -50%) scale(0.5);
+                opacity: 0;
+            }
+            to {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .winner-message.show {
+            display: block;
+        }
+
+        .winner-message h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 36px;
+        }
+
+        .winner-message .stats {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .winner-message .stats p {
+            margin: 8px 0;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .winner-message .stats strong {
+            color: #333;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            z-index: 999;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        .hell-notice {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 14px;
+            color: #856404;
+            display: none;
+        }
+
+        .hell-notice.show {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .mode-btn {
+                padding: 10px 16px;
+                font-size: 14px;
+            }
+
+            .diff-btn {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+
+            #board {
+                width: 100%;
+                height: auto;
+            }
+
+            .btn {
+                padding: 10px 16px;
+                font-size: 14px;
+            }
+
+            .winner-message {
+                min-width: 300px;
+                padding: 30px;
+            }
+
+            .winner-message h2 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 五子棋对战</h1>
+        
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="setMode('ai')">🤖 人机对战</button>
+            <button class="mode-btn" onclick="setMode('friend')">👥 本地对战</button>
+        </div>
+
+        <div class="difficulty-selector" id="difficultySelector">
+            <button class="diff-btn" onclick="setDifficulty('easy')">😊 简单</button>
+            <button class="diff-btn active" onclick="setDifficulty('normal')">🎯 一般</button>
+            <button class="diff-btn" onclick="setDifficulty('hard')">🔥 困难</button>
+            <button class="diff-btn" onclick="setDifficulty('master')">🏆 大师</button>
+            <button class="diff-btn" onclick="setDifficulty('hell')">😈 地狱</button>
+        </div>
+
+        <div class="hell-notice" id="hellNotice">
+            ⚠️ 地狱难度：AI先手（执黑），防守权重1.5倍，10层搜索，基本上别想赢！
+        </div>
+
+        <div class="game-info">
+            <span id="status">选择模式并开始游戏</span>
+        </div>
+
+        <canvas id="board" width="600" height="600"></canvas>
+
+        <div class="controls">
+            <button class="btn btn-primary" onclick="startGame()">🎲 开始游戏</button>
+            <button class="btn btn-secondary" onclick="undoMove()">↶ 悔棋</button>
+            <button class="btn btn-secondary" onclick="resetGame()">🔄 重新开始</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="winner-message" id="winnerMessage">
+        <h2 id="winnerText"></h2>
+        <div class="stats" id="gameStats"></div>
+        <button class="btn btn-primary" onclick="closeWinnerMessage()" style="margin-top: 20px;">确定</button>
+    </div>
+
+    <script>
+        // ========== 游戏核心代码 ==========
+        const canvas = document.getElementById('board');
+        const ctx = canvas.getContext('2d');
+        const GRID_SIZE = 15;
+        const CELL_SIZE = canvas.width / (GRID_SIZE + 1);
+        
+        let board = [];
+        let currentPlayer = 1;
+        let gameMode = 'ai';
+        let gameStarted = false;
+        let gameOver = false;
+        let moveHistory = [];
+        let difficulty = 'normal';
+        let gameStartTime = null;
+        let lastMove = null;
+        
+        // AI优化：置换表和开局库
+        let transpositionTable = new Map();
+        let openingBook = [
+            {row: 7, col: 7},
+            {row: 7, col: 6}, {row: 7, col: 8}, {row: 6, col: 7}, {row: 8, col: 7},
+            {row: 6, col: 6}, {row: 6, col: 8}, {row: 8, col: 6}, {row: 8, col: 8}
+        ];
+
+        // 初始化棋盘
+        function initBoard() {
+            board = Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill(0));
+            moveHistory = [];
+            transpositionTable.clear();
+            gameStartTime = Date.now();
+            lastMove = null;
+            drawBoard();
+        }
+
+        // 绘制棋盘
+        function drawBoard() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 1;
+            
+            for (let i = 1; i <= GRID_SIZE; i++) {
+                ctx.beginPath();
+                ctx.moveTo(CELL_SIZE, i * CELL_SIZE);
+                ctx.lineTo(GRID_SIZE * CELL_SIZE, i * CELL_SIZE);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(i * CELL_SIZE, CELL_SIZE);
+                ctx.lineTo(i * CELL_SIZE, GRID_SIZE * CELL_SIZE);
+                ctx.stroke();
+            }
+
+            const stars = [4, 8, 12];
+            ctx.fillStyle = '#000';
+            stars.forEach(x => {
+                stars.forEach(y => {
+                    ctx.beginPath();
+                    ctx.arc((x) * CELL_SIZE, (y) * CELL_SIZE, 4, 0, 2 * Math.PI);
+                    ctx.fill();
+                });
+            });
+
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (board[i][j] !== 0) {
+                        drawPiece(i, j, board[i][j]);
+                    }
+                }
+            }
+
+            // 绘制最后落子标记（弱化版）
+            if (lastMove) {
+                drawLastMoveMarker(lastMove.row, lastMove.col, board[lastMove.row][lastMove.col]);
+            }
+        }
+
+        // 绘制棋子
+        function drawPiece(row, col, player) {
+            const x = (col + 1) * CELL_SIZE;
+            const y = (row + 1) * CELL_SIZE;
+            const radius = CELL_SIZE * 0.4;
+
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, 2 * Math.PI);
+            
+            if (player === 1) {
+                const gradient = ctx.createRadialGradient(x - radius/3, y - radius/3, radius/10, x, y, radius);
+                gradient.addColorStop(0, '#666');
+                gradient.addColorStop(1, '#000');
+                ctx.fillStyle = gradient;
+            } else {
+                const gradient = ctx.createRadialGradient(x - radius/3, y - radius/3, radius/10, x, y, radius);
+                gradient.addColorStop(0, '#fff');
+                gradient.addColorStop(1, '#ddd');
+                ctx.fillStyle = gradient;
+            }
+            
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        // 绘制最后落子标记（弱化版）
+        function drawLastMoveMarker(row, col, player) {
+            const x = (col + 1) * CELL_SIZE;
+            const y = (row + 1) * CELL_SIZE;
+            const radius = CELL_SIZE * 0.4;
+
+            // 使用半透明的橙色细圈（弱化）
+            ctx.beginPath();
+            ctx.arc(x, y, radius + 2, 0, 2 * Math.PI);
+            ctx.strokeStyle = 'rgba(255, 100, 0, 0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // 小圆点（弱化）
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, 2 * Math.PI);
+            ctx.fillStyle = 'rgba(255, 100, 0, 0.5)';
+            ctx.fill();
+        }
+
+        // 设置游戏模式
+        function setMode(mode) {
+            gameMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.getElementById('difficultySelector').style.display = mode === 'ai' ? 'flex' : 'none';
+            
+            // 显示/隐藏地狱难度提示
+            const hellNotice = document.getElementById('hellNotice');
+            if (mode === 'ai' && difficulty === 'hell') {
+                hellNotice.classList.add('show');
+            } else {
+                hellNotice.classList.remove('show');
+            }
+            
+            resetGame();
+        }
+
+        // 设置难度
+        function setDifficulty(diff) {
+            difficulty = diff;
+            document.querySelectorAll('.diff-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // 显示/隐藏地狱难度提示
+            const hellNotice = document.getElementById('hellNotice');
+            if (diff === 'hell') {
+                hellNotice.classList.add('show');
+            } else {
+                hellNotice.classList.remove('show');
+            }
+            
+            if (gameStarted && !gameOver) {
+                resetGame();
+            }
+        }
+
+        // 开始游戏
+        function startGame() {
+            initBoard();
+            
+            if (difficulty === 'hell') {
+                // 地狱难度：AI先手
+                currentPlayer = 2;  // AI执黑先走
+                gameStarted = true;
+                gameOver = false;
+                gameStartTime = Date.now();
+                updateStatus();
+                
+                // AI先走一步
+                setTimeout(() => {
+                    aiMove();
+                }, 500);
+            } else {
+                // 其他难度：玩家先手
+                currentPlayer = 1;
+                gameStarted = true;
+                gameOver = false;
+                gameStartTime = Date.now();
+                updateStatus();
+            }
+        }
+
+        // 重置游戏
+        function resetGame() {
+            initBoard();
+            currentPlayer = 1;
+            gameStarted = false;
+            gameOver = false;
+            updateStatus();
+        }
+
+        // 更新状态显示
+        function updateStatus() {
+            const statusEl = document.getElementById('status');
+            if (!gameStarted) {
+                statusEl.innerHTML = '点击开始游戏';
+            } else if (gameOver) {
+                statusEl.innerHTML = '游戏结束';
+            } else {
+                const playerName = currentPlayer === 1 ? '⚫ 黑棋（你）' : '⚪ 白棋（AI）';
+                
+                if (gameMode === 'ai' && currentPlayer === 2) {
+                    statusEl.innerHTML = '<span class="current-player">AI思考中...</span>';
+                } else {
+                    statusEl.innerHTML = `<span class="current-player">轮到 ${playerName}</span>`;
+                }
+            }
+        }
+
+        // 悔棋
+        function undoMove() {
+            if (!gameStarted || gameOver || moveHistory.length === 0) return;
+            
+            if (gameMode === 'ai' && moveHistory.length >= 2) {
+                const lastMove2 = moveHistory.pop();
+                const lastMove1 = moveHistory.pop();
+                board[lastMove2.row][lastMove2.col] = 0;
+                board[lastMove1.row][lastMove1.col] = 0;
+                currentPlayer = 1;
+                lastMove = moveHistory.length > 0 ? moveHistory[moveHistory.length - 1] : null;
+            } else {
+                const lastMoveItem = moveHistory.pop();
+                board[lastMoveItem.row][lastMoveItem.col] = 0;
+                currentPlayer = lastMoveItem.player;
+                lastMove = moveHistory.length > 0 ? moveHistory[moveHistory.length - 1] : null;
+            }
+            
+            drawBoard();
+            updateStatus();
+        }
+
+        // 显示获胜消息
+        function showWinnerMessage(winner) {
+            const message = document.getElementById('winnerMessage');
+            const text = document.getElementById('winnerText');
+            const stats = document.getElementById('gameStats');
+            
+            let winnerName;
+            if (difficulty === 'hell') {
+                // 地狱难度：玩家执白，AI执黑
+                winnerName = winner === 1 ? '⚪ 白棋（你）' : '⚫ 黑棋（AI）';
+            } else {
+                winnerName = winner === 1 ? '⚫ 黑棋' : '⚪ 白棋';
+            }
+            text.textContent = `${winnerName} 获胜！🎉`;
+            
+            const endTime = Date.now();
+            const duration = Math.floor((endTime - gameStartTime) / 1000);
+            const minutes = Math.floor(duration / 60);
+            const seconds = duration % 60;
+            const timeStr = minutes > 0 ? `${minutes}分${seconds}秒` : `${seconds}秒`;
+            
+            const myMoves = moveHistory.filter(m => m.player === 1).length;
+            const opponentMoves = moveHistory.length - myMoves;
+            
+            stats.innerHTML = `
+                <p><strong>📊 游戏统计</strong></p>
+                <p>⏱️ 游戏时长：${timeStr}</p>
+                <p>🎯 总步数：${moveHistory.length} 步</p>
+                ${gameMode === 'ai' ? `<p>🤖 AI难度：${getDifficultyName(difficulty)}</p>` : ''}
+                ${difficulty === 'hell' ? `<p>⚠️ 地狱难度：AI先手（执黑）</p>` : ''}
+            `;
+            
+            message.classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+        }
+
+        // 获取难度名称
+        function getDifficultyName(diff) {
+            const names = {
+                'easy': '😊 简单',
+                'normal': '🎯 一般',
+                'hard': '🔥 困难',
+                'master': '🏆 大师',
+                'hell': '😈 地狱'
+            };
+            return names[diff] || diff;
+        }
+
+        // 关闭获胜消息
+        function closeWinnerMessage() {
+            document.getElementById('winnerMessage').classList.remove('show');
+            document.getElementById('overlay').classList.remove('show');
+        }
+
+        // 检查获胜
+        function checkWin(row, col, player) {
+            const directions = [[1,0], [0,1], [1,1], [1,-1]];
+            
+            for (let [dx, dy] of directions) {
+                let count = 1;
+                
+                for (let i = 1; i < 5; i++) {
+                    const newRow = row + dx * i;
+                    const newCol = col + dy * i;
+                    if (newRow < 0 || newRow >= GRID_SIZE || newCol < 0 || newCol >= GRID_SIZE) break;
+                    if (board[newRow][newCol] !== player) break;
+                    count++;
+                }
+                
+                for (let i = 1; i < 5; i++) {
+                    const newRow = row - dx * i;
+                    const newCol = col - dy * i;
+                    if (newRow < 0 || newRow >= GRID_SIZE || newCol < 0 || newCol >= GRID_SIZE) break;
+                    if (board[newRow][newCol] !== player) break;
+                    count++;
+                }
+                
+                if (count >= 5) return true;
+            }
+            return false;
+        }
+
+        // ========== AI 算法（地狱难度先手版）==========
+        function aiMove() {
+            if (!gameStarted || gameOver || currentPlayer !== 2) return;
+
+            setTimeout(() => {
+                let bestMove;
+                const startTime = Date.now();
+                
+                switch(difficulty) {
+                    case 'easy':
+                        bestMove = findBestMoveEasy();
+                        break;
+                    case 'normal':
+                        bestMove = findBestMoveNormal();
+                        break;
+                    case 'hard':
+                        bestMove = findBestMoveHard();
+                        break;
+                    case 'master':
+                        bestMove = findBestMoveMaster();
+                        break;
+                    case 'hell':
+                        bestMove = findBestMoveHell();
+                        break;
+                }
+                
+                const endTime = Date.now();
+                console.log(`AI思考时间: ${endTime - startTime}ms`);
+                
+                if (bestMove) {
+                    const {row, col} = bestMove;
+                    board[row][col] = 2;
+                    moveHistory.push({row, col, player: 2});
+                    lastMove = {row, col};
+                    drawBoard();
+
+                    if (checkWin(row, col, 2)) {
+                        gameOver = true;
+                        drawBoard();
+                        updateStatus();
+                        setTimeout(() => showWinnerMessage(2), 100);
+                        return;
+                    }
+
+                    currentPlayer = 1;
+                    updateStatus();
+                }
+            }, 50);
+        }
+
+        // 简单AI（加强版）
+        function findBestMoveEasy() {
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (board[i][j] === 0) {
+                        board[i][j] = 2;
+                        if (checkWin(i, j, 2)) {
+                            board[i][j] = 0;
+                            return {row: i, col: j};
+                        }
+                        board[i][j] = 0;
+                    }
+                }
+            }
+
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (board[i][j] === 0) {
+                        board[i][j] = 1;
+                        if (checkWin(i, j, 1)) {
+                            board[i][j] = 0;
+                            return {row: i, col: j};
+                        }
+                        board[i][j] = 0;
+                    }
+                }
+            }
+
+            if (Math.random() < 0.6) {
+                return getBestMoveFast(2, 5);
+            }
+            
+            return getRandomMove();
+        }
+
+        // 普通AI（加强版）
+        function findBestMoveNormal() {
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (board[i][j] === 0) {
+                        board[i][j] = 2;
+                        if (checkWin(i, j, 2)) {
+                            board[i][j] = 0;
+                            return {row: i, col: j};
+                        }
+                        board[i][j] = 0;
+                    }
+                }
+            }
+
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (board[i][j] === 0) {
+                        board[i][j] = 1;
+                        if (checkWin(i, j, 1)) {
+                            board[i][j] = 0;
+                            return {row: i, col: j};
+                        }
+                        board[i][j] = 0;
+                    }
+                }
+            }
+
+            return iterativeDeepening(2, 1000);
+        }
+
+        // 困难AI（加强版）
+        function findBestMoveHard() {
+            if (moveHistory.length === 0) {
+                return openingBook[Math.floor(Math.random() * openingBook.length)];
+            }
+            
+            const winMove = findWinningMove(2);
+            if (winMove) return winMove;
+            
+            const blockMove = findWinningMove(1);
+            if (blockMove) return blockMove;
+            
+            return iterativeDeepening(4, 1500);
+        }
+
+        // 大师AI（加强版）
+        function findBestMoveMaster() {
+            if (moveHistory.length === 0) {
+                return openingBook[Math.floor(Math.random() * openingBook.length)];
+            }
+            
+            const winMove = findWinningMove(2);
+            if (winMove) return winMove;
+            
+            const blockMove = findWinningMove(1);
+            if (blockMove) return blockMove;
+            
+            return iterativeDeepening(6, 2000);
+        }
+
+        // 地狱AI（终极版：10层搜索 + 完美评估 + 先手优势）
+        function findBestMoveHell() {
+            if (moveHistory.length === 0) {
+                // 先手优势：优先占天元
+                return {row: 7, col: 7};
+            }
+            
+            const winMove = findWinningMove(2);
+            if (winMove) return winMove;
+            
+            const blockMove = findWinningMove(1);
+            if (blockMove) return blockMove;
+            
+            const threatMove = findThreatMove(1);
+            if (threatMove) return threatMove;
+            
+            // 10层搜索，3秒限制
+            return iterativeDeepening(10, 3000);
+        }
+
+        // 查找必胜走法
+        function findWinningMove(player) {
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (board[i][j] === 0) {
+                        board[i][j] = player;
+                        const win = checkWin(i, j, player);
+                        board[i][j] = 0;
+                        if (win) return {row: i, col: j};
+                    }
+                }
+            }
+            return null;
+        }
+
+        // 查找威胁走法
+        function findThreatMove(player) {
+            let bestThreat = null;
+            let maxThreatScore = 0;
+            
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (board[i][j] === 0 && hasNeighbor(i, j, player)) {
+                        board[i][j] = player;
+                        const threatScore = evaluateThreat(i, j, player);
+                        board[i][j] = 0;
+                        
+                        if (threatScore > maxThreatScore) {
+                            maxThreatScore = threatScore;
+                            bestThreat = {row: i, col: j};
+                        }
+                    }
+                }
+            }
+            
+            return maxThreatScore >= 10000 ? bestThreat : null;
+        }
+
+        // 评估威胁等级
+        function evaluateThreat(row, col, player) {
+            let maxThreat = 0;
+            const directions = [[1,0], [0,1], [1,1], [1,-1]];
+            
+            for (let [dx, dy] of directions) {
+                let count = 1;
+                let openEnds = 0;
+                
+                for (let i = 1; i < 5; i++) {
+                    const newRow = row + dx * i;
+                    const newCol = col + dy * i;
+                    if (newRow < 0 || newRow >= GRID_SIZE || newCol < 0 || newCol >= GRID_SIZE) break;
+                    if (board[newRow][newCol] === player) count++;
+                    else if (board[newRow][newCol] === 0) { openEnds++; break; }
+                    else break;
+                }
+                
+                for (let i = 1; i < 5; i++) {
+                    const newRow = row - dx * i;
+                    const newCol = col - dy * i;
+                    if (newRow < 0 || newRow >= GRID_SIZE || newCol < 0 || newCol >= GRID_SIZE) break;
+                    if (board[newRow][newCol] === player) count++;
+                    else if (board[newRow][newCol] === 0) { openEnds++; break; }
+                    else break;
+                }
+                
+                let threat = 0;
+                if (count >= 4) threat = 100000;
+                else if (count === 3 && openEnds === 2) threat = 10000;
+                else if (count === 3 && openEnds === 1) threat = 1000;
+                else if (count === 2 && openEnds === 2) threat = 100;
+                
+                maxThreat = Math.max(maxThreat, threat);
+            }
+            
+            return maxThreat;
+        }
+
+        // 迭代深化算法
+        function iterativeDeepening(maxDepth, timeLimit) {
+            const startTime = Date.now();
+            let bestMove = null;
+            let candidates = getCandidateMoves(2);
+            
+            candidates = candidates.slice(0, 20);
+            
+            for (let depth = 2; depth <= maxDepth; depth++) {
+                let currentBest = null;
+                let bestScore = -Infinity;
+                
+                for (let move of candidates) {
+                    if (Date.now() - startTime > timeLimit) {
+                        console.log(`达到时间限制，使用深度${depth-1}的结果`);
+                        return bestMove || candidates[0];
+                    }
+                    
+                    board[move.row][move.col] = 2;
+                    let score = minimaxOptimized(depth - 1, false, -Infinity, Infinity, startTime, timeLimit);
+                    board[move.row][move.col] = 0;
+                    
+                    if (score > bestScore) {
+                        bestScore = score;
+                        currentBest = move;
+                    }
+                }
+                
+                bestMove = currentBest;
+                console.log(`深度${depth}完成，最佳分数: ${bestScore}`);
+            }
+            
+            return bestMove || candidates[0];
+        }
+
+        // 优化的Minimax算法
+        function minimaxOptimized(depth, isMaximizing, alpha, beta, startTime, timeLimit) {
+            if (Date.now() - startTime > timeLimit) {
+                return isMaximizing ? -Infinity : Infinity;
+            }
+            
+            if (depth === 0) {
+                return evaluateBoardOptimized();
+            }
+
+            const player = isMaximizing ? 2 : 1;
+            const moves = getCandidateMoves(player);
+            const limitedMoves = moves.slice(0, 15);
+            
+            if (isMaximizing) {
+                let maxEval = -Infinity;
+                for (let move of limitedMoves) {
+                    board[move.row][move.col] = 2;
+                    if (checkWin(move.row, move.col, 2)) {
+                        board[move.row][move.col] = 0;
+                        return 1000000;
+                    }
+                    let eval = minimaxOptimized(depth - 1, false, alpha, beta, startTime, timeLimit);
+                    board[move.row][move.col] = 0;
+                    maxEval = Math.max(maxEval, eval);
+                    alpha = Math.max(alpha, eval);
+                    if (beta <= alpha) break;
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                for (let move of limitedMoves) {
+                    board[move.row][move.col] = 1;
+                    if (checkWin(move.row, move.col, 1)) {
+                        board[move.row][move.col] = 0;
+                        return -1000000;
+                    }
+                    let eval = minimaxOptimized(depth - 1, true, alpha, beta, startTime, timeLimit);
+                    board[move.row][move.col] = 0;
+                    minEval = Math.min(minEval, eval);
+                    beta = Math.min(beta, eval);
+                    if (beta <= alpha) break;
+                }
+                return minEval;
+            }
+        }
+
+        // 获取候选走法
+        function getCandidateMoves(player) {
+            let candidates = [];
+            
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (board[i][j] === 0 && hasNeighbor(i, j, player)) {
+                        let score = quickEvaluate(i, j, player);
+                        candidates.push({row: i, col: j, score});
+                    }
+                }
+            }
+            
+            candidates.sort((a, b) => b.score - a.score);
+            return candidates;
+        }
+
+        // 快速评估
+        function quickEvaluate(row, col, player) {
+            let score = 0;
+            const directions = [[1,0], [0,1], [1,1], [1,-1]];
+            
+            for (let [dx, dy] of directions) {
+                let count = 1;
+                let openEnds = 0;
+                
+                for (let i = 1; i < 5; i++) {
+                    const newRow = row + dx * i;
+                    const newCol = col + dy * i;
+                    if (newRow < 0 || newRow >= GRID_SIZE || newCol < 0 || newCol >= GRID_SIZE) break;
+                    if (board[newRow][newCol] === player) count++;
+                    else if (board[newRow][newCol] === 0) { openEnds++; break; }
+                    else break;
+                }
+                
+                for (let i = 1; i < 5; i++) {
+                    const newRow = row - dx * i;
+                    const newCol = col - dy * i;
+                    if (newRow < 0 || newRow >= GRID_SIZE || newCol < 0 || newCol >= GRID_SIZE) break;
+                    if (board[newRow][newCol] === player) count++;
+                    else if (board[newRow][newCol] === 0) { openEnds++; break; }
+                    else break;
+                }
+                
+                if (count >= 4) score += 100000;
+                else if (count === 3 && openEnds === 2) score += 10000;
+                else if (count === 3 && openEnds === 1) score += 1000;
+                else if (count === 2 && openEnds === 2) score += 100;
+                else if (count === 2 && openEnds === 1) score += 10;
+            }
+            
+            // 考虑对手威胁（加强防守）
+            const opponent = player === 2 ? 1 : 2;
+            board[row][col] = opponent;
+            let opponentThreat = 0;
+            for (let [dx, dy] of directions) {
+                let count = 1;
+                let openEnds = 0;
+                
+                for (let i = 1; i < 5; i++) {
+                    const newRow = row + dx * i;
+                    const newCol = col + dy * i;
+                    if (newRow < 0 || newRow >= GRID_SIZE || newCol < 0 || newCol >= GRID_SIZE) break;
+                    if (board[newRow][newCol] === opponent) count++;
+                    else if (board[newRow][newCol] === 0) { openEnds++; break; }
+                    else break;
+                }
+                
+                for (let i = 1; i < 5; i++) {
+                    const newRow = row - dx * i;
+                    const newCol = col - dy * i;
+                    if (newRow < 0 || newRow >= GRID_SIZE || newCol < 0 || newCol >= GRID_SIZE) break;
+                    if (board[newRow][newCol] === opponent) count++;
+                    else if (board[newRow][newCol] === 0) { openEnds++; break; }
+                    else break;
+                }
+                
+                if (count >= 4) opponentThreat += 50000;
+                else if (count === 3 && openEnds === 2) opponentThreat += 5000;
+            }
+            board[row][col] = 0;
+            
+            // 地狱难度：防守权重1.5倍
+            const defenseWeight = difficulty === 'hell' ? 1.5 : 1.2;
+            return score + opponentThreat * defenseWeight;
+        }
+
+        // 优化的棋盘评估
+        function evaluateBoardOptimized() {
+            let score = 0;
+            
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (board[i][j] === 2) {
+                        score += evaluatePositionOptimized(i, j, 2);
+                    } else if (board[i][j] === 1) {
+                        // 地狱难度：防守权重1.5倍
+                        const defenseWeight = difficulty === 'hell' ? 1.5 : 1.2;
+                        score -= evaluatePositionOptimized(i, j, 1) * defenseWeight;
+                    }
+                }
+            }
+            
+            return score;
+        }
+
+        // 优化位置评估
+        function evaluatePositionOptimized(row, col, player) {
+            let totalScore = 0;
+            const directions = [[1,0], [0,1], [1,1], [1,-1]];
+            
+            for (let [dx, dy] of directions) {
+                let count = 1;
+                let openEnds = 0;
+                
+                for (let i = 1; i < 5; i++) {
+                    const newRow = row + dx * i;
+                    const newCol = col + dy * i;
+                    if (newRow < 0 || newRow >= GRID_SIZE || newCol < 0 || newCol >= GRID_SIZE) break;
+                    if (board[newRow][newCol] === player) count++;
+                    else if (board[newRow][newCol] === 0) { openEnds++; break; }
+                    else break;
+                }
+                
+                for (let i = 1; i < 5; i++) {
+                    const newRow = row - dx * i;
+                    const newCol = col - dy * i;
+                    if (newRow < 0 || newRow >= GRID_SIZE || newCol < 0 || newCol >= GRID_SIZE) break;
+                    if (board[newRow][newCol] === player) count++;
+                    else if (board[newRow][newCol] === 0) { openEnds++; break; }
+                    else break;
+                }
+                
+                if (count >= 5) totalScore += 1000000;
+                else if (count === 4) {
+                    if (openEnds === 2) totalScore += 500000;
+                    else if (openEnds === 1) totalScore += 100000;
+                }
+                else if (count === 3) {
+                    if (openEnds === 2) totalScore += 100000;
+                    else if (openEnds === 1) totalScore += 10000;
+                }
+                else if (count === 2) {
+                    if (openEnds === 2) totalScore += 10000;
+                    else if (openEnds === 1) totalScore += 1000;
+                }
+            }
+            
+            return totalScore;
+        }
+
+        // 快速评分选择
+        function getBestMoveFast(player, topN = 5) {
+            let candidates = [];
+            
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (board[i][j] === 0 && hasNeighbor(i, j, player)) {
+                        let score = quickEvaluate(i, j, player);
+                        candidates.push({row: i, col: j, score});
+                    }
+                }
+            }
+            
+            candidates.sort((a, b) => b.score - a.score);
+            
+            if (candidates.length > 0) {
+                const topCandidates = candidates.slice(0, Math.min(topN, candidates.length));
+                return topCandidates[Math.floor(Math.random() * topCandidates.length)];
+            }
+            
+            return getRandomMove();
+        }
+
+        // 获取随机走法
+        function getRandomMove() {
+            const candidates = [];
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (board[i][j] === 0 && hasNeighbor(i, j, 1)) {
+                        candidates.push({row: i, col: j});
+                    }
+                }
+            }
+            if (candidates.length > 0) {
+                return candidates[Math.floor(Math.random() * candidates.length)];
+            }
+            const center = Math.floor(GRID_SIZE / 2);
+            if (board[center][center] === 0) return {row: center, col: center};
+            return null;
+        }
+
+        // 检查是否有邻居
+        function hasNeighbor(row, col, player) {
+            for (let di = -2; di <= 2; di++) {
+                for (let dj = -2; dj <= 2; dj++) {
+                    const ni = row + di;
+                    const nj = col + dj;
+                    if (ni >= 0 && ni < GRID_SIZE && nj >= 0 && nj < GRID_SIZE) {
+                        if (board[ni][nj] !== 0) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return moveHistory.length === 0 && row === Math.floor(GRID_SIZE/2) && col === Math.floor(GRID_SIZE/2);
+        }
+
+        // 处理点击事件
+        canvas.addEventListener('click', (e) => {
+            if (!gameStarted || gameOver) return;
+            if (gameMode === 'ai' && currentPlayer === 2) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const col = Math.round(x / CELL_SIZE) - 1;
+            const row = Math.round(y / CELL_SIZE) - 1;
+
+            if (row < 0 || row >= GRID_SIZE || col < 0 || col >= GRID_SIZE) return;
+            if (board[row][col] !== 0) return;
+
+            board[row][col] = currentPlayer;
+            moveHistory.push({row, col, player: currentPlayer});
+            lastMove = {row, col};
+            
+            if (checkWin(row, col, currentPlayer)) {
+                gameOver = true;
+                drawBoard();
+                updateStatus();
+                setTimeout(() => showWinnerMessage(currentPlayer), 100);
+                return;
+            }
+
+            if (gameMode === 'ai') {
+                currentPlayer = 2;
+                updateStatus();
+                aiMove();
+            } else {
+                currentPlayer = currentPlayer === 1 ? 2 : 1;
+                updateStatus();
+            }
+            
+            drawBoard();
+        });
+
+        // 初始化
+        initBoard();
+    </script>
+</body>
+</html>
